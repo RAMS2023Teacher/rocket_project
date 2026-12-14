@@ -11,10 +11,10 @@ fc.LENGTH = Z0 + fc.NOSE
 fc.FIN = dict(n=3, root=55, tip=40, span=78, sweep=92, z_root_le=58)
 FIN_CENTRE_Z = -12.0
 fc.PARTS = [("fin_can", 1, 0), ("fin", 3, FIN_CENTRE_Z), ("tray", 1, 77), ("bay_tube", 1, 86),
-            ("crown", 1, Z0 - 10.7), ("nose_shell", 2, Z0), ("keeper", 1, Z0 + 3), ("motor_clip", 1, 0)]
+            ("crown", 1, Z0 - 10.7), ("nose_shell", 2, Z0), ("keeper", 1, Z0 + 3), ("motor_cap", 1, -2.4)]
 fc.EXTRAS = [("servo", 10, Z0 - 11), ("Circuit Playground Express", 9, 92),
              ("LiPo 150 mAh", 5, 81), ("wires", 2, 100),
-             ("parachute + cord", 6, Z0 + 25), ("screws, pins, bands", 5, 100)]
+             ("parachute + cord", 6, Z0 + 25), ("screws, pins, bands", 5.5, 90)]
 
 if __name__ == "__main__":
     motor = "C6-5"

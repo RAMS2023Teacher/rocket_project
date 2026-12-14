@@ -5,7 +5,7 @@
 //  Units: mm.  Z = 0 is the tail, +Z is toward the nose.
 //
 //  part = assembly | open | cutaway | fin_can | fin | tray | bay_tube |
-//         crown | nose_shell | keeper | motor_clip
+//         crown | nose_shell | keeper | motor_cap
 // =====================================================================
 
 part    = "assembly";
@@ -44,6 +44,7 @@ F        = fc_h - 7;         // tray floor (ejection-gas bulkhead)
 tube_z   = fc_h + 2;         // bottom of the bay tube
 ledge_z  = F + 14;           // the board sits here
 deck_t   = 2.5;
+floor_t  = 2.0;             // bulkhead thickness (takes the ejection-charge blast)
 deck_top = ledge_z + 25;     // top face of the crown deck
 tube_top = deck_top - deck_t;
 z0       = deck_top + 8.2;   // nose-shell rim / hinge line
@@ -57,6 +58,7 @@ lug_az = 110;    lug_r = R + 3.4;
 boss_az = [15, 135, 255];                // crown screws
 usb_az = 45;     jst_az = 225;           // board orientation
 mt_ri = motor_d/2 + 0.25;  mt_ro = mt_ri + 0.8;
+cap_r = mt_ro + 2.8;                     // motor-cap screw radius
 
 // ---------------- helpers ----------------
 module ring(ro, ri, h) difference() {
@@ -104,18 +106,24 @@ module fin_can() difference() {
             for (sgn=[-1,1])                                          // fin slot rails
                 translate([R-0.3, sgn*(fin_t/2+0.1+0.5)-0.5, 0]) cube([fin_slot+0.3, 1.0, fin_root_z+2]);
         }
-        translate([mt_ro+2.8,0,0]) cylinder(d=8, h=12, $fn=30);      // motor-clip screw boss
+        both() translate([cap_r,0,0]) cylinder(d=8, h=12, $fn=30);   // motor-cap screw bosses
         lug(0, 25);
     }
-    translate([mt_ro+2.8,0,-1]) cylinder(d=2.7, h=12, $fn=16);
+    both() translate([cap_r,0,-1]) cylinder(d=2.7, h=12, $fn=16);
     for (a=[90,270]) radial_hole(a, F+3.5, 3.4, Ri-1, R+1);
 }
 module fin2d() polygon([[R+0.1,fin_root_z],[R+fin_span,fin_root_z-fin_sweep],
                         [R+fin_span,fin_root_z-fin_sweep-fin_tip],[R+0.1,fin_root_z-fin_root]]);
 module fin() linear_extrude(fin_t, center=true) fin2d();
-module motor_clip() difference() {
-    hull() { cylinder(d=9, h=2.4, $fn=30); translate([-(motor_d/2+1),0,0]) cylinder(d=7, h=2.4, $fn=30); }
-    translate([0,0,-1]) cylinder(d=3.4, h=5, $fn=16);
+// MOTOR CAP: holds the motor in against the ejection charge.  Two M3 screws.
+// The centre hole clears the nozzle; the gas vent around the motor tube stays open.
+module motor_cap() difference() {
+    hull() {
+        cylinder(r=mt_ro+1, h=2.4, $fn=60);
+        both() translate([cap_r,0,0]) cylinder(d=9, h=2.4, $fn=30);
+    }
+    translate([0,0,-1]) cylinder(d=motor_d-4, h=5, $fn=40);
+    both() translate([cap_r,0,-1]) cylinder(d=3.4, h=5, $fn=16);
 }
 
 // =====================================================================
@@ -124,7 +132,7 @@ module motor_clip() difference() {
 // =====================================================================
 module tray() difference() {
     union() {
-        translate([0,0,F]) cylinder(r=Rs, h=1.2, $fn=fnb);
+        translate([0,0,F]) cylinder(r=Rs, h=floor_t, $fn=fnb);
         translate([0,0,F]) ring(Rs, Rs-1, 14);
         translate([0,0,fc_h]) ring(R, Rs-1, 2);
         intersection() {
@@ -250,7 +258,7 @@ module keeper() difference() {
 module electronics() {
     translate([0,0,z0-1.4]) rotate([0,0,90]) sg90();
     color("DimGray") translate([0,0,ledge_z]) cylinder(d=50.8, h=1.6, $fn=60);
-    color("Silver") translate([-13,-10,F+1.5]) cube([26,20,4]);
+    color("Silver") translate([-13,-10,F+floor_t+0.5]) cube([26,20,4]);
     color("Peru") cylinder(d=motor_d-0.4, h=motor_len, $fn=40);
 }
 module assembly(open=0) {
@@ -262,7 +270,7 @@ module assembly(open=0) {
     for (a=[0,180]) rotate([0,0,a])
         translate([hp_x,0,hp_z]) rotate([0,open,0]) translate([-hp_x,0,-hp_z]) color("WhiteSmoke") nose_shell();
     color("Gold") translate([0,0,kp_z]) rotate([0,0,open>0?0:90]) keeper();
-    color("Gold") translate([mt_ro+2.8,0,-2.4]) motor_clip();
+    color("Gold") translate([0,0,-2.4]) motor_cap();
     electronics();
 }
 
@@ -276,4 +284,4 @@ else if (part == "bay_tube") translate([0,0,-tube_z]) bay_tube();
 else if (part == "crown") translate([0,0,-tube_top]) crown();
 else if (part == "nose_shell") translate([-R/2,0,-z0]) nose_shell();
 else if (part == "keeper") keeper();
-else if (part == "motor_clip") motor_clip();
+else if (part == "motor_cap") motor_cap();
