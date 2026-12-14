@@ -1,125 +1,132 @@
-# Servo-deploy rocket
+# Servo-deploy rocket, C6 Lite
 
-A 3D-printed model rocket with a **clamshell nose that opens on a servo** to release the
-parachute, and **two servo-driven control fins**. Everything is one parametric OpenSCAD file,
-so sizes can be changed by editing numbers.
+A 3D-printed model rocket for an **18 mm C6-5 motor**. One servo opens a clamshell nose to
+release the parachute, controlled by a Circuit Playground Express.
 
-![assembly](renders/assembly.png)
+![assembly](renders/c6_assembly.png)
 
-| Nose open | Cutaway | Electronics sled |
+| Nose open | Cutaway | Wiring |
 |---|---|---|
-| ![open](renders/nose_open.png) | ![cut](renders/cutaway.png) | ![sled](renders/internals.png) |
+| ![open](renders/c6_nose_open.png) | ![cut](renders/c6_cutaway.png) | ![wiring](docs/wiring.png) |
 
-58 mm diameter, 368 mm long (plus fins), about 215 g without a motor.
+54 mm diameter, 207 mm long plus swept fins. The diameter is set by the Circuit Playground board,
+which is 51 mm across.
 
-## Read this first: the motor
+The bigger version with two servo control fins needs a D12 motor. It lives in
+[docs/full_version.md](docs/full_version.md) (`cad/rocket.scad`, `stl/`, `firmware/`).
 
-With three servos, a controller and a battery, this rocket weighs about **240 g at lift-off**.
-Estes lists 113 g as the maximum lift-off weight for a C6-5.
-`tools/flight_check.py` predicts:
+## Expected flight (simulated, not yet flown)
 
-| Motor | Fin can to print | Lift-off | Speed leaving a 1 m rod | Apogee |
-|---|---|---|---|---|
-| C6-5 | `fin_can_18mm.stl` | 242 g | 6.9 m/s (too slow to be stable) | 37 m |
-| D12-5 | `fin_can_24mm.stl` | 260 g | 12.3 m/s | 114 m at 5.2 s |
+From `tools/flight_check_c6.py`:
 
-**Fly it on a D12-5 (24 mm mount), not a C6.** A D12 uses the same launch controller and igniters.
-The 18 mm fin can is included because that was the original ask, but on a C6 the rocket leaves the rod
-at roughly half the speed it needs for the fins to keep it straight. These are simulated numbers, not
-flight data: weigh the finished rocket and re-run the script.
+| | |
+|---|---|
+| Lift-off mass | 136 g (printed parts 74 g, electronics and parachute 37 g, motor 26 g) |
+| Speed leaving a 1 m rod | 11.9 m/s |
+| Apogee | 96 m at 4.8 s |
+| Stability margin | 0.7 body diameters (37 mm) |
 
-The parachute is released by the servo, not by the motor. The motor's ejection charge still fires
-(about 6.7 s after lift-off on a D12-5), so the sled floor is a solid bulkhead and the gas vents back out
-of the tail around the motor tube. Cover the underside of that bulkhead with aluminium tape.
+Two things to know:
 
-## How it works
+- **Weight.** 136 g is over the 113 g that Estes lists as the maximum for a C6-5. The simulation says it
+  still leaves the rod fast enough, but treat 136 g as the ceiling: weigh the finished rocket, and do not
+  add anything. A lighter battery, parachute or fewer screws all help.
+- **Stability.** 0.7 is under the usual target of 1.0. Short, fat rockets are normally more stable than
+  this calculation says, but do the swing test below before flying. If it fails, add 5 to 10 g of clay
+  inside the nose tip.
 
-- **Nose**: two half shells hinge on the crown. A rubber band on each side pulls its shell open. Each
-  shell has a finger that sits under a disc (the *keeper*) on the latch servo. Turn the disc 90 degrees and
-  the notches line up with the fingers, so both shells spring open.
-- **Control fins**: two micro servos sit back to back on the sled with their shafts poking out through
-  notches in the body tube. Each control fin pushes onto a servo horn.
-- **Fixed fins**: four swept fins, printed flat (much stronger than printing them upright) and glued
-  into slots.
-- **Sled**: all the electronics build up on one removable frame. Two screws and the tube lifts off.
+The motor's ejection charge fires at about 6.9 s, two seconds after the servo has already opened the nose.
+The tray floor is a solid bulkhead and the gas vents out of the tail around the motor tube. Cover the
+underside of the bulkhead with aluminium tape.
 
 ## Parts to print
 
-PLA or PETG, 0.4 mm nozzle, 0.2 mm layers. No supports needed.
+Files are in `stl_c6/`. PLA or PETG, 0.4 mm nozzle, 0.2 mm layers, no supports.
 
 | File | Qty | Orientation | Notes |
 |---|---|---|---|
-| `fin_can_24mm.stl` (or `_18mm`) | 1 | tail on bed | 2 walls |
-| `fin.stl` | 4 | flat | 100% infill |
-| `sled.stl` | 1 | round floor on bed | brim helps |
-| `avionics_tube.stl` | 1 | as exported | 2 walls |
+| `fin_can.stl` | 1 | tail on bed | 2 walls |
+| `fin.stl` | 3 | flat | 100% infill |
+| `tray.stl` | 1 | round floor on bed | |
+| `bay_tube.stl` | 1 | as exported | 2 walls |
 | `crown.stl` | 1 | deck on bed | |
 | `nose_shell.stl` | 2 | rim on bed | brim helps, print slowly |
-| `control_fin.stl` | 2 | hub on bed | 100% infill |
 | `keeper.stl` | 1 | flat side on bed | |
 | `motor_clip.stl` | 1 | flat | |
 
 ## Parts to buy
 
-- Circuit Playground Express (recommended over the micro:bit, see below)
-- 3 x SG90 9 g micro servos with their horns and screws
-- 3.7 V LiPo, 350 to 500 mAh, JST-PH plug
-- Optional: BMP280 barometer breakout, for real apogee detection
-- 9 x M3 x 8 screws (self-tapping into the plastic), 1 x M3 x 10 for the motor clip
-- 2 x M3 x 6 screws as rubber-band anchors, 2 small rubber bands
-- 2 pieces of 1.75 mm filament, 20 mm long, as hinge pins
-- 45 cm (18 in) parachute, 1 m of Kevlar or elastic shock cord
-- Launch rod: 3/16 in (the lugs also fit 1/8 in, but that is too whippy for this weight)
+- Circuit Playground Express
+- 1 x SG90 9 g micro servo with its horns and screws
+- 3.7 V LiPo with JST-PH plug, 150 mAh for lowest weight (up to 350 mAh fits)
+- Optional: BMP280 barometer breakout, for real apogee detection instead of a timer
+- 7 x M3 x 8 screws (self-tapping into the plastic), 1 x M3 x 10 for the motor clip
+- 2 small rubber bands, 2 pieces of 1.75 mm filament 20 mm long (hinge pins)
+- 38 cm (15 in) parachute, 60 cm of Kevlar or elastic cord
+- Double-sided foam tape, aluminium tape
+- Launch rod: 1/8 in or 3/16 in, 1 m long
+
+## Wiring
+
+See the diagram above (`docs/wiring.svg`).
+
+| Servo wire | Board pad |
+|---|---|
+| orange or yellow (signal) | A1 |
+| red (+) | VOUT |
+| brown or black (ground) | GND |
+
+Use VOUT, not 3.3V: VOUT comes straight from the battery and can supply the servo. The battery plugs
+into the board's battery connector. Solder the servo wires to the pads, or bolt them on with M3 screws
+and nuts. Alligator clips are too heavy and can shake loose.
+
+Optional barometer: VIN to 3.3V, GND to GND, SCK to A4 (SCL), SDI to A5 (SDA).
 
 ## Assembly
 
-1. Glue the four fins into the fin-can slots (CA or epoxy). Check they are straight.
-2. Screw the two fin servos into the sled panels from the outside, shaft end down, using the screws
-   that came with the servos. Zip-tie or foam-tape the controller to one side of the plate and the
-   battery to the other, battery as high as possible.
-3. Drop the latch servo through the crown deck from above, shaft in the centre. Tie the shock cord
-   through the two holes in the deck.
-4. Plug everything in (see `firmware/code.py` for the pins). Slide the avionics tube down over the sled
-   so the notches drop over the servo shafts, and fit two M3 screws at the bottom. Screw the crown on top
-   with four M3 screws.
-5. Screw the sled into the fin can with three M3 screws.
-6. Power up in SAFE mode so the servos go to centre. Glue a single-arm servo horn into the pocket of
-   each control fin, push it on the shaft with the fin straight, and fit the horn screw through the hole
-   down the middle of the fin.
-7. Put the keeper disc on the latch servo, then a two-arm horn into its channel, then the horn screw.
-   In the closed position the notches must point at 90 degrees to the hinges.
-8. Pin each nose shell to the crown with filament. Loop a rubber band over the two pegs on a shell and
-   under the anchor screw below it.
+1. Glue the three fins into the fin-can slots (CA or epoxy). Check they are straight.
+2. Stick the battery to the tray floor with foam tape. Put foam tape on the four pads and press the
+   board down on them, battery plug pointing at the notch in the tray rim, USB opposite.
+3. Drop the servo through the crown from above with the shaft in the centre, and screw it down with its
+   own screws. Tie the parachute cord around the narrow strut of the crown.
+4. Wire the servo to the board and plug in the battery.
+5. Slide the bay tube down over the tray. The bulge on the side goes over the battery plug and the
+   window lines up with the USB port. Fit two M3 screws at the bottom (these are also the rubber-band
+   anchors, so leave the heads 1 mm proud).
+6. Screw the crown onto the bay tube with three M3 screws.
+7. Screw the tray into the fin can with two M3 screws.
+8. Switch to SAFE so the servo goes to its closed position. Put the keeper disc on the servo, then a
+   two-arm horn into its channel, then the horn screw. The notches must point at 90 degrees to the hinges.
+9. Pin each nose shell to the crown with a piece of filament. Loop a rubber band over the two pegs on
+   each shell and under the screw head below.
 
-## Electronics
+The buttons and slide switch are reached through the openings in the crown when the nose is open. Use a
+pencil for the buttons.
 
-A **Circuit Playground Express** suits this better than a micro:bit: it takes a LiPo directly, has a
-VOUT pad to power servos, and has I2C pads for a barometer. Neither board can measure height by itself,
-so without the barometer the nose opens on a timer started by the launch acceleration.
+## Code
 
-A micro:bit also fits the plate, but it needs a separate 4.5 V supply for the servos and an edge-connector
-breakout to add a barometer.
+Copy `firmware_c6/code.py` to the board (CircuitPython), and `adafruit_motor` into its `lib` folder.
 
-Neither board has a gyro, so the fins cannot truly steer the rocket in flight. The code uses them for a
-bench demo (tilt the rocket and they steer against it) and holds them straight in flight.
+- Switch left: SAFE, blue lights. Button A opens and closes the latch for packing.
+- Switch right: ARMED, red lights and a beep every 3 seconds. It waits for lift-off, then opens the nose
+  at apogee (barometer) or after `DEPLOY_SECONDS` (4.8 s).
 
 ## Before you fly
 
-- Ground-test the nose release at least ten times with the parachute packed. Pack it loosely and tie a
-  short string from the top of the parachute to one shell so the shell drags it out.
-- Check balance: with motor loaded it should balance about 120 mm or more above the tail end of the
-  body tube. If it balances lower, add clay inside the nose tip.
-- Do a swing test, and make the first flight with the fins held straight.
+- Ground-test the nose release at least ten times with the parachute packed. Pack it loosely, and tie a
+  short string from the top of the parachute to one shell so the shell drags it out. A disc of card under
+  the parachute keeps it out of the crown openings.
+- Swing test: tie a 2 m string around the rocket at its balance point (motor loaded) and swing it in a
+  circle. It must fly nose first. If it tumbles, add clay in the nose tip and try again.
 - Fit the motor clip so it overlaps the motor's rear edge.
 - Follow the NAR Model Rocket Safety Code. Calm day, big field.
 
 ## Changing the design
 
-Open `cad/rocket.scad` in OpenSCAD and set `part = "assembly";` to see the whole rocket, or any part
-name to export it. Useful numbers: `OD`, `z0` (body length), `fin_span`, `motor_d`.
-After a change, update the matching numbers at the top of `tools/flight_check.py` and run it:
+Open `cad/rocket_c6.scad` in OpenSCAD. Set `part = "assembly";` to see the whole rocket, or a part name
+to export it. After a change, update the numbers at the top of `tools/flight_check_c6.py` and run:
 
     pip install trimesh numpy
-    python3 tools/flight_check.py
+    python3 tools/flight_check_c6.py
 
 Nothing here has been printed or flown yet. Expect to adjust fit clearances on the first print.
