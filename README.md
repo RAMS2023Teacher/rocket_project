@@ -21,15 +21,15 @@ From `tools/flight_check_c6.py`:
 
 | | |
 |---|---|
-| Lift-off mass | 140 g (printed parts 76 g, electronics and parachute 38 g, motor 26 g) |
-| Speed leaving a 1 m rod | 11.6 m/s |
-| Apogee | 94 m at 4.8 s |
+| Lift-off mass | 141 g (printed parts 78 g, electronics and parachute 37 g, motor 26 g) |
+| Speed leaving a 1 m rod | 11.5 m/s |
+| Apogee | 93 m at 4.8 s |
 | Stability margin | 0.7 body diameters (36 mm) |
 
 Two things to know:
 
-- **Weight.** 140 g is over the 113 g that Estes lists as the maximum for a C6-5. The simulation says it
-  still leaves the rod fast enough, but treat 140 g as the ceiling: weigh the finished rocket, and do not
+- **Weight.** 141 g is over the 113 g that Estes lists as the maximum for a C6-5. The simulation says it
+  still leaves the rod fast enough, but treat 141 g as the ceiling: weigh the finished rocket, and do not
   add anything. A lighter battery, parachute or fewer screws all help.
 - **Stability.** 0.7 is under the usual target of 1.0. Short, fat rockets are normally more stable than
   this calculation says, but do the swing test below before flying. If it fails, add 5 to 10 g of clay
@@ -51,7 +51,7 @@ Files are in `stl_c6/`. PLA or PETG, 0.4 mm nozzle, 0.2 mm layers, no supports.
 | `tray.stl` | 1 | round floor on bed | |
 | `bay_tube.stl` | 1 | as exported | 2 walls |
 | `crown.stl` | 1 | deck on bed | |
-| `nose_shell.stl` | 2 | rim on bed | brim helps, print slowly |
+| `nose_shell.stl` | 2 | rim on bed | brim helps, print slowly. Both shells are the same file; the zigzag edges and tabs lock into each other |
 | `keeper.stl` | 1 | flat side on bed | |
 | `motor_cap.stl` | 1 | flat | PETG if you have it (it sits next to the exhaust) |
 
@@ -62,7 +62,7 @@ Files are in `stl_c6/`. PLA or PETG, 0.4 mm nozzle, 0.2 mm layers, no supports.
 - 3.7 V LiPo with JST-PH plug, 150 mAh for lowest weight (up to 350 mAh fits)
 - Optional: BMP280 barometer breakout, for real apogee detection instead of a timer
 - 7 x M3 x 8 screws (self-tapping into the plastic), 2 x M3 x 10 for the motor cap
-- 2 small rubber bands, 2 pieces of 1.75 mm filament 20 mm long (hinge pins)
+- 2 rubber bands about 32 mm (1 1/4 in) long, size #10, 2 pieces of 1.75 mm filament 20 mm long (hinge pins)
 - 38 cm (15 in) parachute, 60 cm of Kevlar or elastic cord
 - Double-sided foam tape, aluminium tape
 - Launch rod: 1/8 in or 3/16 in, 1 m long

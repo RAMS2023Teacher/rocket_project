@@ -218,31 +218,82 @@ module nose_body(Rb, L, cyl, n=48) rotate_extrude($fn=fnb)
     polygon(concat([[0,0],[Rb,0],[Rb,cyl]],
         [for (i=[1:n]) let(z=L*i/n) if (ogive_r(Rb,L,z) > 2.5) [ogive_r(Rb,L,z), cyl+z]],
         [[0, cyl+L-4]]));
-module nose_shell() intersection() {
-    translate([0.15,-R-10,z0-1]) cube([R+20, 2*R+20, nose_cyl+nose_len+2]);
-    union() {
-        translate([0,0,z0]) difference() {
-            nose_body(R, nose_len, nose_cyl);
-            translate([0,0,-0.01]) nose_body(Ri, nose_len-4*wall, nose_cyl);
-        }
-        translate([7,-1.5,z0]) cube([Ri-7+0.3, 3, 2.7]);            // latch finger
-        for (s=[-1,1]) translate([0, s*7, 0]) difference() {        // hinge knuckles + band pegs
-            union() {
-                translate([R-0.6,-2.5,z0]) cube([hp_x+3-R+0.6, 5, 3]);
-                translate([hp_x,2.5,hp_z]) rotate([90,0,0]) cylinder(r=3, h=5, $fn=30);
-                translate([R-0.6,-2.5,hp_z]) cube([hp_x-R+0.6, 5, 3]);
-                hull() {
-                    translate([hp_x+2,-2,hp_z-1.5]) cube([4.6,4,3]);
-                    translate([hp_x+2,-2,z0]) cube([0.5,4,1]);
-                }
-                hull() {
-                    translate([hp_x+5.4,-2,hp_z-1.5]) cube([1.2,4,5]);
-                    translate([hp_x+4,-2,hp_z-1.5]) cube([1,4,1]);
-                }
+// Serrated seam: the split line zig-zags so the two halves guide each other shut.
+// [height above the rim, sideways offset].  Flat (0) where the tongues and pockets sit.
+seam_pts = [[-1,0],[10,0],[14,2],[21,-2],[25,0],[42,0],[46,-2],[50,2],[53,0],[70,0],[73,2],[76,0],[nose_cyl+nose_len+2,0]];
+module seam_side(sgn, ypos) xz_prism(concat(
+    [for (q=seam_pts) [sgn*q[1]+0.15, z0+q[0]]], [[R+20, z0+nose_cyl+nose_len+2], [R+20, z0-1]]), ypos);
+module hinge_parts() difference() {
+    for (s=[-1,1]) translate([0, s*7, 0]) difference() {
+        union() {
+            translate([R-5,-2.5,z0]) cube([hp_x+3-R+5, 5, 3]);                 // knuckle base
+            translate([hp_x,2.5,hp_z]) rotate([90,0,0]) cylinder(r=3, h=5, $fn=30);
+            translate([R-5,-2.5,hp_z]) cube([hp_x-R+5, 5, 3]);
+            translate([hp_x+2,-2.5,z0]) cube([4.6, 5, 4.5]);                   // band peg, solid down to the rim
+            translate([hp_x+5.4,-2.5,z0]) cube([1.2, 5, 6.5]);                 // lip that keeps the band on
+            hull() {                                                           // gusset that follows the curve
+                translate([R-5, s > 0 ? 2.49 : -2.5, z0]) cube([hp_x+3-R+5, 0.01, 6]);
+                translate([sqrt(R*R-14.5*14.5)-3, s > 0 ? 7.49 : -7.5, z0]) cube([3, 0.01, 6]);
             }
-            translate([hp_x,3,hp_z]) rotate([90,0,0]) cylinder(d=2.3, h=6, $fn=16);
+        }
+        translate([hp_x,3,hp_z]) rotate([90,0,0]) cylinder(d=2.3, h=6, $fn=16);
+    }
+    translate([0,0,z0-0.01]) nose_body(Ri, nose_len-4*wall, nose_cyl);         // trim flush with the inside
+}
+module nose_half() {
+    intersection() {
+        union() { seam_side(1, true); seam_side(-1, false); }
+        union() {
+            translate([0,0,z0]) difference() {
+                nose_body(R, nose_len, nose_cyl);
+                translate([0,0,-0.01]) nose_body(Ri, nose_len-4*wall, nose_cyl);
+            }
+            translate([7,-1.5,z0]) cube([Ri-7+0.3, 3, 2.7]);            // latch finger
         }
     }
+    hinge_parts();
+}
+
+// --- seam alignment: each shell has 2 tongues on one edge and 2 pockets on the other,
+// so two identical shells lock into each other and line up as they close.
+Li = nose_len - 4*wall;                                   // inner ogive length
+function rin(h) = h <= nose_cyl ? Ri : ogive_r(Ri, Li, h - nose_cyl);   // inside radius at height h
+module nose_in(a) translate([0,0,z0]) rotate_extrude($fn=fnb)           // inside surface, moved in by a
+    polygon(concat([[0,0],[Ri-a,0],[Ri-a,nose_cyl]],
+        [for (i=[1:48]) let(z=Li*i/48, r=ogive_r(Ri,Li,z)-a) if (r > 1) [r, nose_cyl+z]],
+        [[0, nose_cyl+Li]]));
+module xz_prism(pts, ypos) translate([0, ypos ? R+1 : 0, 0]) rotate([90,0,0]) linear_extrude(R+1) polygon(pts);
+module ramp(h) translate([0,0,z0+h]) cylinder(r1=rin(h)+0.3, r2=0, h=rin(h)+0.3, $fn=fnb);  // 45 deg underside
+seam_h = [28, 56];                                        // heights of the tongue/pocket pairs
+module seam_tongue(h) { z1 = z0 + h;
+    intersection() {
+        difference() {
+            union() {
+                intersection() { nose_in(-0.2); translate([0.15,-50,0]) cube([10,100,400]); }
+                intersection() { nose_in(0.2);  translate([-10,-50,0]) cube([10.15,100,400]); }
+            }
+            nose_in(1.4);
+            ramp(h-1.55);
+        }
+        xz_prism([[3,z1-1.5],[0,z1-1.5],[0,z1],[-3.65,z1+3.65],[-3.65,z1+9.5],[-2.5,z1+11],[3,z1+11]], true);
+    }
+}
+module seam_pocket(h) { zb = z0 + h - 2; zt = z0 + h + 13;
+    difference() {
+        intersection() {
+            difference() { nose_in(-0.2); nose_in(2.9); }
+            xz_prism([[5.6,zb],[5.6,zt],[0.6,zt],[0.6,zb+3.6],[4.2,zb]], false);
+        }
+        intersection() {
+            difference() { nose_in(-1); nose_in(1.6); }
+            translate([-10,-50,0]) cube([14.2,100,400]);
+        }
+        ramp(h-2.05);
+    }
+}
+module nose_shell() {
+    nose_half();
+    for (h=seam_h) { seam_tongue(h); seam_pocket(h); }
 }
 
 // KEEPER: latch disc on the servo horn.  print flat
@@ -285,3 +336,5 @@ else if (part == "crown") translate([0,0,-tube_top]) crown();
 else if (part == "nose_shell") translate([-R/2,0,-z0]) nose_shell();
 else if (part == "keeper") keeper();
 else if (part == "motor_cap") motor_cap();
+else if (part == "seam_check") intersection() { nose_shell(); rotate([0,0,180]) nose_shell(); }
+else if (part == "seam_view") difference() { union() { color("WhiteSmoke") nose_shell(); color("Orange") rotate([0,0,180]) nose_shell(); } translate([-100,-100,z0+34]) cube([200,200,300]); }
